@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>起床時間トラッキングツール</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Hiragino Sans', 'Yu Gothic', 'Meiryo', sans-serif;
+            background: linear-gradient(135deg, #87CEEB 0%, #E0F6FF 30%, #FFE5B4 70%, #FFA07A 100%);
+            min-height: 100vh;
+            color: #2C3E50;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            color: #FFFFFF;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .player-card {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            position: relative;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .player-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+
+        .player-name {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #2C3E50;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: linear-gradient(135deg, #E0F6FF 0%, #F0F8FF 100%);
+            border-radius: 10px;
+            border: 2px solid #87CEEB;
+            width: 100%;
+            text-align: center;
+        }
+
+        .player-name:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(135, 206, 235, 0.4);
+            border-color: #4682B4;
+        }
+
+        .wake-up-button {
+            width: 120px;
+            height: 120px;
+            border: none;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 20px 0;
+            background-size: cover;
+            background-position: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .wake-up-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+        }
+
+        .wake-up-button.pressed {
+            transform: scale(0.95);
+        }
+
+        .default-wake-button {
+            background: linear-gradient(135deg, #87CEEB, #4682B4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .default-pressed-button {
+            background: linear-gradient(135deg, #FFE5B4, #FFA07A);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2em;
+            color: white;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.3);
+        }
+
+        .status-info {
+            margin: 20px 0;
+            padding: 15px;
+            background: linear-gradient(135deg, #F0F8FF 0%, #E0F6FF 100%);
+            border-radius: 10px;
+            border: 1px solid #B0E0E6;
+        }
+
+        .current-time {
+            font-size: 1.2em;
+            color: #2C3E50;
+            margin-bottom: 10px;
+        }
+
+        .wake-time {
+            font-size: 1.4em;
+            font-weight: 700;
+            color: #4682B4;
+        }
+
+        .early-bird-badge {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #2C3E50;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 600;
+            margin-top: 10px;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(255, 215, 0, 0.3);
+        }
+
+        .stats-section {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #F0F8FF 0%, #E6F3FF 100%);
+            border-radius: 15px;
+            border: 1px solid #B0E0E6;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #4682B4;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #5F9EA0;
+            font-size: 0.9em;
+        }
+
+        .controls {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            color: #2C3E50;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            font-size: 0.9em;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #87CEEB, #4682B4);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(135, 206, 235, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #F0F8FF, #E0F6FF);
+            color: #2C3E50;
+            border: 1px solid #B0E0E6;
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #E6F3FF, #D1E7DD);
+            border-color: #87CEEB;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .history-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .history-item {
+            padding: 12px 20px;
+            border-bottom: 1px solid #E0F6FF;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-date {
+            font-weight: 600;
+            color: #2C3E50;
+        }
+
+        .history-time {
+            color: #5F9EA0;
+        }
+
+        .early-indicator {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: #2C3E50;
+            padding: 2px 8px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 600;
+        }
+
+        .pusher-info {
+            font-size: 1em;
+            color: #5F9EA0;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        .history-pusher {
+            font-size: 0.8em;
+            color: #5F9EA0;
+            margin-top: 2px;
+        }
+
+        /* 期間選択セクション */
+        .period-selector {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #F0F8FF 0%, #E6F3FF 100%);
+            border-radius: 15px;
+            border: 1px solid #B0E0E6;
+        }
+
+        .period-label {
+            font-weight: 600;
+            color: #2C3E50;
+            margin-right: 10px;
+        }
+
+        #periodSelect {
+            padding: 8px 12px;
+            border: 2px solid #87CEEB;
+            border-radius: 8px;
+            background: white;
+            color: #2C3E50;
+            font-size: 1em;
+            margin-right: 20px;
+        }
+
+        #periodSelect:focus {
+            outline: none;
+            border-color: #4682B4;
+            box-shadow: 0 0 0 3px rgba(135, 206, 235, 0.3);
+        }
+
+        .custom-period {
+            margin-top: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .custom-period label {
+            font-weight: 500;
+            color: #2C3E50;
+        }
+
+        .custom-period input[type="date"] {
+            padding: 8px 12px;
+            border: 2px solid #87CEEB;
+            border-radius: 8px;
+            background: white;
+            color: #2C3E50;
+            font-size: 1em;
+        }
+
+        .custom-period input[type="date"]:focus {
+            outline: none;
+            border-color: #4682B4;
+            box-shadow: 0 0 0 3px rgba(135, 206, 235, 0.3);
+        }
+
+        .period-stats-container {
+            margin-top: 20px;
+        }
+
+        .period-info {
+            background: linear-gradient(135deg, #E0F6FF 0%, #F0F8FF 100%);
+            padding: 15px 20px;
+            border-radius: 10px;
+            border: 1px solid #B0E0E6;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: 600;
+            color: #2C3E50;
+        }
+
+        .period-info .period-range {
+            font-size: 1.1em;
+            color: #4682B4;
+        }
+
+        .period-info .period-days {
+            font-size: 0.9em;
+            color: #5F9EA0;
+            margin-top: 5px;
+        }
+
+        .player-period-stat {
+            background: linear-gradient(135deg, #E0F6FF 0%, #F0FFFF 100%) !important;
+            border: 2px solid #87CEEB !important;
+            position: relative;
+        }
+
+        .player-period-stat .stat-rate {
+            position: absolute;
+            top: 5px;
+            right: 10px;
+            font-size: 0.8em;
+            color: #4682B4;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.8);
+            padding: 2px 6px;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .button-group {
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🌅 起床時間トラッキングツール</h1>
+            <p>毎日の起床時間を記録して、早起きの習慣を身につけよう！</p>
+        </header>
+
+        <div class="main-content" id="playersContainer">
+            <!-- プレーヤーカードはJavaScriptで動的に生成 -->
+        </div>
+
+        <!-- 期間別集計セクション -->
+        <section class="stats-section">
+            <h2>📊 期間別早起き集計</h2>
+            <div class="period-selector">
+                <label for="periodSelect" class="period-label">集計期間:</label>
+                <select id="periodSelect" onchange="updatePeriodStats()">
+                    <option value="week">今週</option>
+                    <option value="month">今月</option>
+                    <option value="year">今年</option>
+                    <option value="custom">指定期間</option>
+                </select>
+                
+                <div id="customPeriod" class="custom-period" style="display: none;">
+                    <label for="startDate">開始日:</label>
+                    <input type="date" id="startDate" onchange="updatePeriodStats()">
+                    <label for="endDate">終了日:</label>
+                    <input type="date" id="endDate" onchange="updatePeriodStats()">
+                </div>
+            </div>
+            
+            <div class="period-stats-container">
+                <div class="period-info" id="periodInfo"></div>
+                <div class="stats-grid" id="periodStats">
+                    <!-- 期間別統計データはJavaScriptで動的に生成 -->
+                </div>
+            </div>
+        </section>
+
+        <section class="stats-section">
+            <h2>📊 全体統計</h2>
+            <div class="stats-grid" id="globalStats">
+                <!-- 統計データはJavaScriptで動的に生成 -->
+            </div>
+        </section>
+
+        <section class="controls">
+            <div class="control-section">
+                <h3>👥 プレーヤー管理</h3>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="addPlayer()">プレーヤー追加</button>
+                    <button class="btn btn-secondary" onclick="exportData()">データエクスポート</button>
+                    <button class="btn btn-secondary" onclick="importData()">データインポート</button>
+                    <input type="file" id="importFile" class="file-input" accept=".json" onchange="handleImportFile(event)">
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>🖼️ ボタン画像設定</h3>
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="customizeButton('wake')">起床ボタン画像変更</button>
+                    <button class="btn btn-primary" onclick="customizeButton('pressed')">押下後ボタン画像変更</button>
+                    <button class="btn btn-secondary" onclick="resetButtonImages()">デフォルトに戻す</button>
+                    <input type="file" id="buttonImageFile" class="file-input" accept="image/*" onchange="handleButtonImageUpload(event)">
+                </div>
+            </div>
+
+            <div class="control-section">
+                <h3>📋 起床履歴</h3>
+                <select id="historyPlayerSelect" onchange="showPlayerHistory()">
+                    <option value="">プレーヤーを選択</option>
+                </select>
+                <div class="history-list" id="historyList">
+                    <!-- 履歴はJavaScriptで動的に生成 -->
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // グローバル変数
+        let players = [];
+        let currentImageCustomization = null;
+
+        // 初期化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 1000);
+            initializePeriodDates();
+            updatePeriodStats();
+        });
+
+        // データの読み込み
+        function loadData() {
+            const savedData = localStorage.getItem('wakeUpTracker');
+            if (savedData) {
+                const data = JSON.parse(savedData);
+                players = data.players || [];
+                
+                // カスタムボタン画像を復元
+                if (data.customButtons) {
+                    window.customButtons = data.customButtons;
+                }
+            }
+
+            // デフォルトプレーヤーがいない場合は2名追加
+            if (players.length === 0) {
+                players = [
+                    { id: 1, name: 'プレーヤー1', wakeUpTimes: [], todayPressed: false },
+                    { id: 2, name: 'プレーヤー2', wakeUpTimes: [], todayPressed: false }
+                ];
+            }
+
+            renderPlayers();
+            updateGlobalStats();
+            updateHistoryPlayerSelect();
+        }
+
+        // データの保存
+        function saveData() {
+            const data = {
+                players: players,
+                customButtons: window.customButtons || {}
+            };
+            localStorage.setItem('wakeUpTracker', JSON.stringify(data));
+        }
+
+        // プレーヤー表示の更新
+        function renderPlayers() {
+            const container = document.getElementById('playersContainer');
+            container.innerHTML = '';
+
+            players.forEach(player => {
+                const playerCard = createPlayerCard(player);
+                container.appendChild(playerCard);
+            });
+        }
+
+        // プレーヤーカードの作成
+        function createPlayerCard(player) {
+            const card = document.createElement('div');
+            card.className = 'player-card';
+            
+            const today = new Date().toDateString();
+            const todayWakeUp = player.wakeUpTimes.find(w => new Date(w.date).toDateString() === today);
+            const isPressed = !!todayWakeUp;
+            
+            card.innerHTML = `
+                <input type="text" class="player-name" value="${player.name}" 
+                       onchange="updatePlayerName(${player.id}, this.value)">
+                
+                <button class="wake-up-button ${isPressed ? 'pressed' : ''}" 
+                        onclick="recordWakeUp(${player.id})"
+                        ${isPressed ? 'disabled' : ''}>
+                    ${getButtonContent(isPressed)}
+                </button>
+                
+                <div class="status-info">
+                    <div class="current-time" id="currentTime-${player.id}"></div>
+                    ${isPressed ? `
+                        <div class="wake-time">起床時刻: ${formatTime(new Date(todayWakeUp.timestamp))}</div>
+                        <div class="pusher-info">記録者: ${todayWakeUp.pusherName || player.name}</div>
+                        ${todayWakeUp.isEarly ? '<div class="early-bird-badge">🏆 早起き達成！</div>' : ''}
+                    ` : '<div class="wake-time">今日はまだ起床記録がありません</div>'}
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-value">${player.wakeUpTimes.length}</div>
+                        <div class="stat-label">記録日数</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value">${getEarlyBirdCount(player)}</div>
+                        <div class="stat-label">早起き達成</div>
+                    </div>
+                </div>
+                
+                <button class="btn btn-secondary" onclick="removePlayer(${player.id})" 
+                        style="margin-top: 15px;">プレーヤー削除</button>
+            `;
+            
+            return card;
+        }
+
+        // ボタンの表示内容を取得
+        function getButtonContent(isPressed) {
+            const customButtons = window.customButtons || {};
+            const buttonType = isPressed ? 'pressed' : 'wake';
+            
+            if (customButtons[buttonType]) {
+                return `<img src="${customButtons[buttonType]}" style="width: 100%; height: 100%; object-fit: cover; border-radius: 50%;">`;
+            }
+            
+            if (isPressed) {
+                return '<div class="default-pressed-button">✅</div>';
+            } else {
+                return '<div class="default-wake-button">☀️</div>';
+            }
+        }
+
+        // 起床記録
+        function recordWakeUp(playerId) {
+            const player = players.find(p => p.id === playerId);
+            if (!player) return;
+
+            const now = new Date();
+            const today = now.toDateString();
+            
+            // 既に今日記録済みかチェック
+            if (player.wakeUpTimes.some(w => new Date(w.date).toDateString() === today)) {
+                return;
+            }
+
+            // 押した人の情報を入力するダイアログを表示
+            const pusherName = prompt(`${player.name}の起床ボタンを押した人の名前を入力してください:`, player.name);
+            if (pusherName === null) {
+                return; // キャンセルされた場合
+            }
+
+            const wakeUpRecord = {
+                timestamp: now.toISOString(),
+                date: today,
+                isEarly: now.getHours() < 7,
+                pusherName: pusherName || player.name,
+                actualTime: formatTime(now)
+            };
+
+            player.wakeUpTimes.push(wakeUpRecord);
+            saveData();
+            renderPlayers();
+            updateGlobalStats();
+            
+            // 記録完了メッセージ
+            alert(`${player.name}の起床時間が記録されました！\n記録者: ${wakeUpRecord.pusherName}\n起床時間: ${wakeUpRecord.actualTime}${wakeUpRecord.isEarly ? '\n🏆 早起き達成！' : ''}`);
+        }
+
+        // プレーヤー名の更新
+        function updatePlayerName(playerId, newName) {
+            const player = players.find(p => p.id === playerId);
+            if (player) {
+                player.name = newName;
+                saveData();
+                updateHistoryPlayerSelect();
+            }
+        }
+
+        // プレーヤー追加
+        function addPlayer() {
+            const newId = Math.max(...players.map(p => p.id), 0) + 1;
+            const newPlayer = {
+                id: newId,
+                name: `プレーヤー${newId}`,
+                wakeUpTimes: [],
+                todayPressed: false
+            };
+            
+            players.push(newPlayer);
+            saveData();
+            renderPlayers();
+            updateGlobalStats();
+            updateHistoryPlayerSelect();
+        }
+
+        // プレーヤー削除
+        function removePlayer(playerId) {
+            if (players.length <= 1) {
+                alert('最低1人のプレーヤーが必要です。');
+                return;
+            }
+            
+            if (confirm('このプレーヤーを削除しますか？記録データも全て削除されます。')) {
+                players = players.filter(p => p.id !== playerId);
+                saveData();
+                renderPlayers();
+                updateGlobalStats();
+                updateHistoryPlayerSelect();
+            }
+        }
+
+        // 早起き回数を取得
+        function getEarlyBirdCount(player) {
+            return player.wakeUpTimes.filter(w => w.isEarly).length;
+        }
+
+        // 時間のフォーマット
+        function formatTime(date) {
+            return date.toLocaleTimeString('ja-JP', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // 現在時刻の更新
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = formatTime(now);
+            
+            players.forEach(player => {
+                const element = document.getElementById(`currentTime-${player.id}`);
+                if (element) {
+                    element.textContent = `現在時刻: ${timeString}`;
+                }
+            });
+        }
+
+        // 全体統計の更新
+        function updateGlobalStats() {
+            const container = document.getElementById('globalStats');
+            
+            const totalRecords = players.reduce((sum, p) => sum + p.wakeUpTimes.length, 0);
+            const totalEarlyBirds = players.reduce((sum, p) => sum + getEarlyBirdCount(p), 0);
+            const totalPlayers = players.length;
+            const avgEarlyRate = totalRecords > 0 ? ((totalEarlyBirds / totalRecords) * 100).toFixed(1) : 0;
+
+            container.innerHTML = `
+                <div class="stat-item">
+                    <div class="stat-value">${totalPlayers}</div>
+                    <div class="stat-label">総プレーヤー数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${totalRecords}</div>
+                    <div class="stat-label">総記録回数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${totalEarlyBirds}</div>
+                    <div class="stat-label">早起き達成回数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${avgEarlyRate}%</div>
+                    <div class="stat-label">早起き達成率</div>
+                </div>
+            `;
+        }
+
+        // 履歴選択の更新
+        function updateHistoryPlayerSelect() {
+            const select = document.getElementById('historyPlayerSelect');
+            select.innerHTML = '<option value="">プレーヤーを選択</option>';
+            
+            players.forEach(player => {
+                const option = document.createElement('option');
+                option.value = player.id;
+                option.textContent = player.name;
+                select.appendChild(option);
+            });
+        }
+
+        // プレーヤー履歴の表示
+        function showPlayerHistory() {
+            const playerId = parseInt(document.getElementById('historyPlayerSelect').value);
+            const container = document.getElementById('historyList');
+            
+            if (!playerId) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #718096;">プレーヤーを選択してください</div>';
+                return;
+            }
+
+            const player = players.find(p => p.id === playerId);
+            if (!player || player.wakeUpTimes.length === 0) {
+                container.innerHTML = '<div style="padding: 20px; text-align: center; color: #718096;">記録がありません</div>';
+                return;
+            }
+
+            const sortedTimes = [...player.wakeUpTimes].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            
+            container.innerHTML = sortedTimes.map(record => `
+                <div class="history-item">
+                    <div class="history-date">${new Date(record.timestamp).toLocaleDateString('ja-JP')}</div>
+                    <div>
+                        <div>
+                            <span class="history-time">${formatTime(new Date(record.timestamp))}</span>
+                            ${record.isEarly ? '<span class="early-indicator">早起き</span>' : ''}
+                        </div>
+                        <div class="history-pusher">記録者: ${record.pusherName || '不明'}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ボタン画像カスタマイズ
+        function customizeButton(type) {
+            currentImageCustomization = type;
+            document.getElementById('buttonImageFile').click();
+        }
+
+        // ボタン画像アップロード処理
+        function handleButtonImageUpload(event) {
+            const file = event.target.files[0];
+            if (!file || !currentImageCustomization) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                if (!window.customButtons) {
+                    window.customButtons = {};
+                }
+                window.customButtons[currentImageCustomization] = e.target.result;
+                saveData();
+                renderPlayers();
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // ボタン画像をデフォルトに戻す
+        function resetButtonImages() {
+            if (confirm('ボタン画像をデフォルトに戻しますか？')) {
+                window.customButtons = {};
+                saveData();
+                renderPlayers();
+            }
+        }
+
+        // データエクスポート
+        function exportData() {
+            const data = {
+                players: players,
+                customButtons: window.customButtons || {},
+                exportDate: new Date().toISOString()
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `wake-up-tracker-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            
+            URL.revokeObjectURL(url);
+        }
+
+        // データインポート
+        function importData() {
+            document.getElementById('importFile').click();
+        }
+
+        // インポートファイル処理
+        function handleImportFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (confirm('現在のデータを上書きしてインポートしますか？')) {
+                        players = data.players || [];
+                        window.customButtons = data.customButtons || {};
+                        saveData();
+                        renderPlayers();
+                        updateGlobalStats();
+                        updateHistoryPlayerSelect();
+                        alert('データのインポートが完了しました。');
+                    }
+                } catch (error) {
+                    alert('ファイルの形式が正しくありません。');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 期間別集計機能
+        function initializePeriodDates() {
+            const today = new Date();
+            const endDate = document.getElementById('endDate');
+            const startDate = document.getElementById('startDate');
+            
+            // デフォルトで今月を設定
+            endDate.value = today.toISOString().split('T')[0];
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            startDate.value = firstDay.toISOString().split('T')[0];
+        }
+
+        function updatePeriodStats() {
+            const periodType = document.getElementById('periodSelect').value;
+            const customPeriodDiv = document.getElementById('customPeriod');
+            
+            // カスタム期間の表示切り替え
+            customPeriodDiv.style.display = periodType === 'custom' ? 'block' : 'none';
+            
+            const period = getPeriodDates(periodType);
+            displayPeriodInfo(period);
+            calculatePeriodStats(period);
+        }
+
+        function getPeriodDates(periodType) {
+            const now = new Date();
+            let startDate, endDate;
+
+            switch (periodType) {
+                case 'week':
+                    // 今週（月曜日始まり）
+                    const dayOfWeek = now.getDay() || 7; // 日曜日を7として処理
+                    const mondayOffset = dayOfWeek - 1;
+                    startDate = new Date(now);
+                    startDate.setDate(now.getDate() - mondayOffset);
+                    startDate.setHours(0, 0, 0, 0);
+                    
+                    endDate = new Date(startDate);
+                    endDate.setDate(startDate.getDate() + 6);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'month':
+                    // 今月
+                    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+                    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'year':
+                    // 今年
+                    startDate = new Date(now.getFullYear(), 0, 1);
+                    endDate = new Date(now.getFullYear(), 11, 31);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                case 'custom':
+                    // 指定期間
+                    const startInput = document.getElementById('startDate').value;
+                    const endInput = document.getElementById('endDate').value;
+                    
+                    if (!startInput || !endInput) {
+                        return null;
+                    }
+                    
+                    startDate = new Date(startInput);
+                    endDate = new Date(endInput);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                    
+                default:
+                    return null;
+            }
+
+            return { startDate, endDate, type: periodType };
+        }
+
+        function displayPeriodInfo(period) {
+            const infoDiv = document.getElementById('periodInfo');
+            
+            if (!period) {
+                infoDiv.innerHTML = '<div class="period-range">期間を選択してください</div>';
+                return;
+            }
+
+            const { startDate, endDate, type } = period;
+            const days = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+            
+            let periodName;
+            switch (type) {
+                case 'week': periodName = '今週'; break;
+                case 'month': periodName = '今月'; break;
+                case 'year': periodName = '今年'; break;
+                case 'custom': periodName = '指定期間'; break;
+            }
+
+            const formatDate = (date) => date.toLocaleDateString('ja-JP');
+            
+            infoDiv.innerHTML = `
+                <div class="period-range">
+                    ${periodName}: ${formatDate(startDate)} ～ ${formatDate(endDate)}
+                </div>
+                <div class="period-days">${days}日間</div>
+            `;
+        }
+
+        function calculatePeriodStats(period) {
+            const statsContainer = document.getElementById('periodStats');
+            
+            if (!period) {
+                statsContainer.innerHTML = '';
+                return;
+            }
+
+            const { startDate, endDate } = period;
+            let periodStats = [];
+
+            players.forEach(player => {
+                const periodRecords = player.wakeUpTimes.filter(record => {
+                    const recordDate = new Date(record.timestamp);
+                    return recordDate >= startDate && recordDate <= endDate;
+                });
+
+                const earlyBirdRecords = periodRecords.filter(record => record.isEarly);
+                const totalDays = periodRecords.length;
+                const earlyBirdDays = earlyBirdRecords.length;
+                const earlyBirdRate = totalDays > 0 ? ((earlyBirdDays / totalDays) * 100).toFixed(1) : 0;
+
+                periodStats.push({
+                    name: player.name,
+                    totalDays,
+                    earlyBirdDays,
+                    earlyBirdRate
+                });
+            });
+
+            // 全体統計
+            const totalRecordsInPeriod = periodStats.reduce((sum, stat) => sum + stat.totalDays, 0);
+            const totalEarlyBirdsInPeriod = periodStats.reduce((sum, stat) => sum + stat.earlyBirdDays, 0);
+            const avgEarlyBirdRate = totalRecordsInPeriod > 0 ? 
+                ((totalEarlyBirdsInPeriod / totalRecordsInPeriod) * 100).toFixed(1) : 0;
+
+            // 期間内の日数計算
+            const totalDaysInPeriod = Math.ceil((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1;
+
+            let statsHTML = `
+                <div class="stat-item">
+                    <div class="stat-value">${totalRecordsInPeriod}</div>
+                    <div class="stat-label">総記録日数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${totalEarlyBirdsInPeriod}</div>
+                    <div class="stat-label">早起き達成日数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${avgEarlyBirdRate}%</div>
+                    <div class="stat-label">早起き達成率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${totalDaysInPeriod}</div>
+                    <div class="stat-label">対象日数</div>
+                </div>
+            `;
+
+            // プレーヤー別統計
+            if (periodStats.length > 0) {
+                periodStats.forEach(stat => {
+                    statsHTML += `
+                        <div class="stat-item player-period-stat">
+                            <div class="stat-value">${stat.earlyBirdDays}/${stat.totalDays}</div>
+                            <div class="stat-label">${stat.name}</div>
+                            <div class="stat-rate">${stat.earlyBirdRate}%</div>
+                        </div>
+                    `;
+                });
+            }
+
+            statsContainer.innerHTML = statsHTML;
+        }
+    </script>
+</body>
+</html>
